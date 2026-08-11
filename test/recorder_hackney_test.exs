@@ -157,8 +157,8 @@ defmodule ExVCR.RecorderHackneyTest do
   test "hackney request with ssl options" do
     use_cassette "record_hackney_with_ssl_options" do
       host = @url |> URI.parse() |> Map.get(:host) |> to_charlist()
-      options = :hackney_connection.ssl_opts(host, [])
-      {:ok, status_code, _headers, _ref} = :hackney.request(:post, @url, [], [], options)
+      options = :hackney_ssl.ssl_opts(host, [])
+      {:ok, status_code, _headers, _body} = :hackney.request(:post, @url, [], [], options)
       assert status_code == 200
     end
   end

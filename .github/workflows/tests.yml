@@ -11,14 +11,7 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - otp: "25"
-            elixir: "1.14"
-            global-mock: true
-            experimental: false
-          - otp: "25"
-            elixir: "1.14"
-            global-mock: false
-            experimental: false
+          # hackney 4 requires OTP 27+, so the OTP 25 legs are gone.
           - otp: "27"
             elixir: "1.17"
             global-mock: true
@@ -27,14 +20,14 @@ jobs:
             elixir: "1.17"
             global-mock: false
             experimental: false
-          - otp: "27.2"
-            elixir: "1.18.0"
+          - otp: "28"
+            elixir: "1.19"
             global-mock: true
-            experimental: true
-          - otp: "27.2"
-            elixir: "1.18.0"
+            experimental: false
+          - otp: "28"
+            elixir: "1.19"
             global-mock: false
-            experimental: true
+            experimental: false
             lint: true
     env:
       MIX_ENV: test

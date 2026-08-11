@@ -39,9 +39,15 @@ defmodule ExVCR.SettingTest do
     assert ExVCR.Setting.get(:ignore_urls) == ["example.com"]
   end
 
+  # Compared by source rather than by struct equality: as of Elixir 1.19 two
+  # Regex structs built from the same pattern are not `==`, because the
+  # compiled `:re_pattern` field differs. ExVCR only ever applies these with
+  # Regex.match?/2 (handler.ex:281), so the source is what matters.
   test "append ignore_urls when there are existing values" do
     ExVCR.Setting.set(:ignore_urls, [~r/example.com/])
     ExVCR.Setting.append(:ignore_urls, ~r/example2.com/)
-    assert ExVCR.Setting.get(:ignore_urls) == [~r/example2.com/, ~r/example.com/]
+
+    assert ExVCR.Setting.get(:ignore_urls) |> Enum.map(&Regex.source/1) ==
+             ["example2.com", "example.com"]
   end
 end

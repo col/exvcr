@@ -4,12 +4,10 @@ defmodule ExVCR.Adapter.Hackney do
   """
 
   use ExVCR.Adapter
-  alias ExVCR.Adapter.Hackney.Store
   alias ExVCR.Util
 
   defmacro __using__(_opts) do
     quote do
-      Store.start()
     end
   end
 
@@ -34,9 +32,7 @@ defmodule ExVCR.Adapter.Hackney do
       {:request, &ExVCR.Recorder.request([&1, &2, &3, &4])},
       {:request, &ExVCR.Recorder.request([&1, &2, &3])},
       {:request, &ExVCR.Recorder.request([&1, &2])},
-      {:request, &ExVCR.Recorder.request([&1])},
-      {:body, &handle_body_request([&1])},
-      {:body, &handle_body_request([&1, &2])}
+      {:request, &ExVCR.Recorder.request([&1])}
     ]
   end
 
@@ -49,9 +45,7 @@ defmodule ExVCR.Adapter.Hackney do
       {:request, &ExVCR.Recorder.request(recorder, [&1, &2, &3, &4])},
       {:request, &ExVCR.Recorder.request(recorder, [&1, &2, &3])},
       {:request, &ExVCR.Recorder.request(recorder, [&1, &2])},
-      {:request, &ExVCR.Recorder.request(recorder, [&1])},
-      {:body, &handle_body_request(recorder, [&1])},
-      {:body, &handle_body_request(recorder, [&1, &2])}
+      {:request, &ExVCR.Recorder.request(recorder, [&1])}
     ]
   end
 
@@ -74,9 +68,10 @@ defmodule ExVCR.Adapter.Hackney do
     apply_filters(response)
   end
 
-  defp apply_filters({:ok, status_code, headers, reference}) do
+  defp apply_filters({:ok, status_code, headers, body}) do
+    replaced_body = to_string(body) |> ExVCR.Filter.filter_sensitive_data()
     filtered_headers = ExVCR.Filter.remove_blacklisted_headers(headers)
-    {:ok, status_code, filtered_headers, reference}
+    {:ok, status_code, filtered_headers, replaced_body}
   end
 
   defp apply_filters({:ok, status_code, headers}) do
@@ -86,68 +81,6 @@ defmodule ExVCR.Adapter.Hackney do
 
   defp apply_filters({:error, reason}) do
     {:error, reason}
-  end
-
-  @doc """
-  Callback from ExVCR.Handler when response is retrieved from the json file cache.
-  """
-  def hook_response_from_cache(_request, nil), do: nil
-  def hook_response_from_cache(_request, %ExVCR.Response{type: "error"} = response), do: response
-  def hook_response_from_cache(_request, %ExVCR.Response{body: nil} = response), do: response
-
-  def hook_response_from_cache([_, _, _, _, opts], %ExVCR.Response{body: body} = response) do
-    if :with_body in opts || {:with_body, true} in opts do
-      response
-    else
-      client = make_ref()
-      client_key_atom = client |> inspect() |> String.to_atom()
-      Store.set(client_key_atom, body)
-      %{response | body: client}
-    end
-  end
-
-  defp handle_body_request(args) do
-    ExVCR.Actor.CurrentRecorder.get()
-    |> handle_body_request(args)
-  end
-
-  defp handle_body_request(nil, args) do
-    :meck.passthrough(args)
-  end
-
-  defp handle_body_request(recorder, [client]) do
-    handle_body_request(recorder, [client, :infinity])
-  end
-
-  defp handle_body_request(recorder, [client, max_length]) do
-    client_key_atom = client |> inspect() |> String.to_atom()
-
-    if body = Store.get(client_key_atom) do
-      Store.delete(client_key_atom)
-      {:ok, body}
-    else
-      case :meck.passthrough([client, max_length]) do
-        {:ok, body} ->
-          body = ExVCR.Filter.filter_sensitive_data(body)
-
-          client_key_string = inspect(client)
-
-          ExVCR.Recorder.update(
-            recorder,
-            fn %{request: _request, response: response} ->
-              response.body == client_key_string
-            end,
-            fn %{request: request, response: response} ->
-              %{request: request, response: %{response | body: body}}
-            end
-          )
-
-          {:ok, body}
-
-        {ret, body} ->
-          {ret, body}
-      end
-    end
   end
 
   @doc """

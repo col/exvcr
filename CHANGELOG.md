@@ -1,3 +1,39 @@
+0.18.0
+------
+#### Breaking Changes
+* Require `hackney ~> 4.0` and `httpoison ~> 3.0`. hackney below 4.0.1 carries
+  ten reported CVEs. hackney 4 requires OTP 27+.
+* Minimum Elixir version is now 1.15. Users of only the ibrowse, httpc or Finch
+  adapters are unaffected by the OTP 27 requirement, since hackney is an
+  optional dependency and is never resolved unless requested.
+* `:hackney.request/5` now returns the response body inline, so ExVCR no longer
+  synthesises a client reference. Code inside a cassette block that calls
+  `:hackney.body/1` on the fourth element will raise `FunctionClauseError`:
+
+  ```elixir
+  # before
+  {:ok, status, headers, client} = :hackney.request(:get, url, [], [], [])
+  {:ok, body} = :hackney.body(client)
+
+  # after
+  {:ok, status, headers, body} = :hackney.request(:get, url, [], [], [])
+  ```
+
+  This matches real hackney 4 behaviour — the same code is already broken
+  against hackney 4 without ExVCR, which guards `body/1` on `is_pid/1`.
+* The `with_body` option is accepted but ignored, matching hackney 4.
+
+#### Changes
+* Removed `ExVCR.Adapter.Hackney.Store` and the `:hackney.body/1,2` mocks. The
+  hackney adapter now has the same shape as the ibrowse and Finch adapters.
+* Response bodies are filtered for sensitive data in `hook_response_from_server/1`
+  rather than during body retrieval, matching the other adapters.
+* Form bodies are encoded with `:hackney_url.qs/1` instead of the deleted
+  `:hackney_request.encode_form/1`.
+
+Existing cassettes replay unchanged — the client reference was never written to
+disk.
+
 0.17.1
 ------
 #### Changes

@@ -69,14 +69,7 @@ defmodule ExVCR.Adapter.Hackney.Converter do
     value
   end
 
-  defp response_to_string({:ok, status_code, headers, body_or_client}) do
-    body =
-      case body_or_client do
-        string when is_binary(string) -> string
-        # Client is already replaced by body through ExVCR.Adapter.Hackney adapter.
-        ref when is_reference(ref) -> inspect(ref)
-      end
-
+  defp response_to_string({:ok, status_code, headers, body}) when is_binary(body) do
     %ExVCR.Response{
       type: "ok",
       status_code: status_code,
@@ -100,14 +93,14 @@ defmodule ExVCR.Adapter.Hackney.Converter do
     }
   end
 
+  # hackney 1.23's hackney_request:encode_form/1 was a thin wrapper over
+  # hackney_url:qs/1, and hackney 2.0 deleted the module. Both export
+  # hackney_url:qs/1 with identical output.
   def parse_request_body({:form, body}) do
-    hackney_request_module().encode_form(body)
-    |> elem(2)
+    :hackney_url.qs(body)
     |> to_string()
     |> ExVCR.Filter.filter_sensitive_data()
   end
 
   def parse_request_body(body), do: super(body)
-
-  defp hackney_request_module(), do: :hackney_request
 end
