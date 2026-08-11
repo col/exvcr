@@ -43,6 +43,20 @@ def deps do
 end
 ```
 
+#### HTTP client requirements
+
+Each adapter needs its HTTP client available in your `deps`. The hackney
+adapter requires:
+
+```elixir
+{:hackney, "~> 4.0", only: :test},
+{:httpoison, "~> 3.0", only: :test},
+```
+
+hackney 4 requires OTP 27 or later. The ibrowse, httpc and Finch adapters are
+unaffected by that requirement, since hackney is an optional dependency and is
+never resolved unless you ask for it.
+
 Optionally, `preferred_cli_env: [vcr: :test]` can be specified for running `mix
 vcr` in `:test` env by default.
 
