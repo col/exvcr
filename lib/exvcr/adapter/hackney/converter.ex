@@ -100,14 +100,14 @@ defmodule ExVCR.Adapter.Hackney.Converter do
     }
   end
 
+  # hackney 1.23's hackney_request:encode_form/1 was a thin wrapper over
+  # hackney_url:qs/1, and hackney 2.0 deleted the module. Both export
+  # hackney_url:qs/1 with identical output.
   def parse_request_body({:form, body}) do
-    hackney_request_module().encode_form(body)
-    |> elem(2)
+    :hackney_url.qs(body)
     |> to_string()
     |> ExVCR.Filter.filter_sensitive_data()
   end
 
   def parse_request_body(body), do: super(body)
-
-  defp hackney_request_module(), do: :hackney_request
 end
