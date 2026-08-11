@@ -69,14 +69,7 @@ defmodule ExVCR.Adapter.Hackney.Converter do
     value
   end
 
-  defp response_to_string({:ok, status_code, headers, body_or_client}) do
-    body =
-      case body_or_client do
-        string when is_binary(string) -> string
-        # Client is already replaced by body through ExVCR.Adapter.Hackney adapter.
-        ref when is_reference(ref) -> inspect(ref)
-      end
-
+  defp response_to_string({:ok, status_code, headers, body}) when is_binary(body) do
     %ExVCR.Response{
       type: "ok",
       status_code: status_code,
