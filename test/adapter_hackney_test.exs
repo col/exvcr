@@ -89,15 +89,6 @@ defmodule ExVCR.Adapter.HackneyTest do
     end
   end
 
-  test "hackney body request with invalid reference" do
-    use_cassette "hackney_invalid_client" do
-      {:ok, _status_code, _headers, client} = :hackney.request(:get, "http://www.example.com", [], [], [])
-      :hackney.body(client)
-      {ret, _body} = :hackney.body(client)
-      assert ret == :error
-    end
-  end
-
   test "get request" do
     use_cassette "httpoison_get" do
       response = HTTPoison.get!("http://example.com")
@@ -221,6 +212,9 @@ defmodule ExVCR.Adapter.HackneyTest do
     end
   end
 
+  # hackney 4 reads and discards the `with_body` option (hackney.erl:1315-1318);
+  # the body is always returned inline. These stay as a regression test that the
+  # option is still accepted and that the body arrives regardless.
   for option <- [:with_body, {:with_body, true}] do
     @option option
 
