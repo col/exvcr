@@ -40,8 +40,7 @@ defmodule ExVCR.Adapter.HackneyTest do
 
   test "hackney request" do
     use_cassette "hackney_get" do
-      {:ok, status_code, headers, client} = :hackney.request(:get, "http://www.example.com", [], [], [])
-      {:ok, body} = :hackney.body(client)
+      {:ok, status_code, headers, body} = :hackney.request(:get, "http://www.example.com", [], [], [])
       assert body =~ ~r/Example Domain/
       assert status_code == 200
       assert List.keyfind(headers, "Content-Type", 0) == {"Content-Type", "text/html"}
@@ -59,8 +58,7 @@ defmodule ExVCR.Adapter.HackneyTest do
   test "hackney request with gzipped response" do
     use_cassette "hackney_get_gzipped" do
       headers = [{"Accept-Encoding", "gzip, deflate"}]
-      {:ok, status_code, headers, client} = :hackney.request(:get, "http://www.example.com", headers, [], [])
-      {:ok, body} = :hackney.body(client)
+      {:ok, status_code, headers, body} = :hackney.request(:get, "http://www.example.com", headers, [], [])
 
       assert status_code == 200
       assert List.keyfind(headers, "Content-Type", 0) == {"Content-Type", "text/html"}
@@ -75,10 +73,9 @@ defmodule ExVCR.Adapter.HackneyTest do
     use_cassette "hackney_path_encode_fun" do
       encode_fun = fn x -> :hackney_url.pathencode(x) end
 
-      {:ok, status_code, headers, client} =
+      {:ok, status_code, headers, body} =
         :hackney.request(:get, "http://www.example.com", [], [], path_encode_fun: encode_fun)
 
-      {:ok, body} = :hackney.body(client)
       assert body =~ ~r/Example Domain/
       assert status_code == 200
       assert List.keyfind(headers, "Content-Type", 0) == {"Content-Type", "text/html"}
@@ -208,8 +205,7 @@ defmodule ExVCR.Adapter.HackneyTest do
 
   test "stub request works for hackney" do
     use_cassette :stub, url: "http://www.example.com", body: "Stub Response" do
-      {:ok, status_code, headers, client} = :hackney.request(:get, "http://www.example.com", [], [], [])
-      {:ok, body} = :hackney.body(client)
+      {:ok, status_code, headers, body} = :hackney.request(:get, "http://www.example.com", [], [], [])
       assert body =~ ~r/Stub Response/
       assert status_code == 200
       assert List.keyfind(headers, "Content-Type", 0) == {"Content-Type", "text/html"}
